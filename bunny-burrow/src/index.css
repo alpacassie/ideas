@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-family-pixel: 'Courier New', monospace;
+  --color-grass: #90c978;
+  --color-grass-dark: #7ab562;
+  --color-path: #d4b896;
+  --color-path-dark: #c4a886;
+  --color-cream: #fef9e7;
+  --color-pink: #ffb6c1;
+  --color-peach: #ffdab9;
+  --color-lavender: #e6e6fa;
+  --color-mint: #b8e6cf;
+  --color-sky: #b8d4e8;
+  --color-wood: #a0522d;
+  --color-roof: #cd5c5c;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #fef9e7 0%, #e6e6fa 100%);
+}
+
+/* Pixel art rendering */
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Smooth panel animations */
+.panel-enter {
+  transform: translateX(100%);
+  opacity: 0;
+}
+
+.panel-enter-active {
+  transform: translateX(0);
+  opacity: 1;
+  transition: all 0.3s ease-out;
+}
+
+.panel-exit {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.panel-exit-active {
+  transform: translateX(100%);
+  opacity: 0;
+  transition: all 0.3s ease-in;
+}
+
+/* Bunny bounce animation */
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.bunny-walking {
+  animation: hop 0.25s ease-in-out infinite;
+}
+
+/* Building hover effect */
+.building-glow {
+  filter: drop-shadow(0 0 8px rgba(255, 182, 193, 0.6));
+}
+
+/* Gentle floating animation for decorations */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.floating {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Panel shadow */
+.panel-shadow {
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.15);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fef9e7;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4b896;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c4a886;
+}

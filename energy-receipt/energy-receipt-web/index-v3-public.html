@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Receipt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container { max-width: 980px; width: 100%; }
+
+    h1 {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 2px;
+      margin-bottom: 40px;
+      color: #999;
+    }
+
+    .layout {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .input-column { flex: 0 0 340px; }
+
+    .receipt-column {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @media (max-width: 800px) {
+      .layout { flex-direction: column; align-items: center; }
+      .input-column { flex: none; width: 100%; max-width: 380px; }
+      .receipt-column { width: 100%; }
+    }
+
+    .input-label {
+      font-size: 9px;
+      color: #888;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .input-box, .input-select {
+      width: 100%;
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      color: #1a1a1a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    .input-box:focus, .input-select:focus { border-color: #aaa; }
+
+    .input-select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23888' d='M5 7L1 3h8z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .profile-section { margin-bottom: 16px; }
+
+    .bio-stats {
+      background: #fafafa;
+      border: 1px solid #eee;
+      padding: 14px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .bio-stats.visible { display: block; }
+
+    .bio-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .bio-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bio-field label {
+      font-size: 8px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .bio-field input, .bio-field select {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 5px 7px;
+      border: 1px solid #ddd;
+      background: #fff;
+      outline: none;
+    }
+
+    .bio-field input:focus, .bio-field select:focus { border-color: #999; }
+    .bio-field input:disabled, .bio-field select:disabled { background: #f5f5f5; color: #666; border-color: #eee; }
+    .bio-field .auto-tag { font-size: 7px; color: #aaa; margin-left: 4px; }
+
+    .bio-actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .bio-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8px;
+      padding: 5px 10px;
+      border: 1px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .bio-btn:hover { border-color: #999; }
+    .bio-btn.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .bio-btn.primary:hover { background: #333; }
+
+    .intake-section { margin-bottom: 14px; }
+    .intake-input { min-height: 120px; resize: vertical; }
+
+    .input-hint { font-size: 8px; color: #aaa; margin-top: 6px; line-height: 1.5; }
+
+    .suggestion-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+    .chip {
+      font-size: 8px;
+      padding: 3px 8px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #777;
+      text-transform: lowercase;
+      transition: all 0.2s;
+      background: transparent;
+    }
+
+    .chip:hover { border-color: #999; color: #333; }
+
+    .button-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+
+    .generate-btn {
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+    }
+
+    .generate-btn:hover { background: #333; }
+    .generate-btn:disabled { background: #888; cursor: not-allowed; }
+
+    .reset-link { font-size: 9px; color: #aaa; text-decoration: underline; cursor: pointer; }
+    .reset-link:hover { color: #666; }
+
+    .receipt-wrapper {
+      background: #f9f9f6;
+      border: 1px solid #e5e5e0;
+      padding: 20px 18px;
+      width: 380px;
+      position: relative;
+    }
+
+    @media (max-width: 500px) {
+      .receipt-wrapper { width: 100%; max-width: 380px; padding: 18px 14px; }
+    }
+
+    .receipt-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .receipt-title-block { text-align: center; flex: 1; }
+    .receipt-title { font-size: 14px; font-weight: 700; letter-spacing: 2px; }
+    .receipt-subtitle { font-size: 9px; color: #666; margin-top: 2px; }
+
+    .actions-wrapper { position: absolute; top: 10px; right: 10px; }
+
+    .actions-btn {
+      font-size: 8px;
+      color: #aaa;
+      cursor: pointer;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      background: none;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+    }
+
+    .actions-btn:hover { color: #666; border-color: #ddd; }
+
+    .actions-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 4px 0;
+      display: none;
+      min-width: 80px;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .actions-dropdown.visible { display: block; }
+
+    .actions-dropdown button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      padding: 6px 12px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #555;
+    }
+
+    .actions-dropdown button:hover { background: #f5f5f5; color: #1a1a1a; }
+
+    .receipt-body { display: flex; justify-content: center; }
+
+    /* Receipt content - monospace, tight */
+    .receipt-content {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      line-height: 1.4;
+      white-space: pre;
+      text-align: left;
+    }
+
+    /* Interactive item row */
+    .r-item {
+      position: relative;
+      display: block;
+      white-space: pre;
+    }
+
+    .r-item:hover { background: rgba(0,0,0,0.02); }
+
+    .r-item .r-del {
+      position: absolute;
+      right: -16px;
+      top: 0;
+      opacity: 0;
+      font-size: 11px;
+      color: #ccc;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      line-height: 1.4;
+    }
+
+    .r-item:hover .r-del { opacity: 1; }
+    .r-item .r-del:hover { color: #e55; }
+
+    /* Editable spans */
+    .r-edit {
+      cursor: text;
+      border-bottom: 1px dashed transparent;
+      transition: border-color 0.15s;
+    }
+
+    .r-edit:hover { border-bottom-color: #ccc; }
+
+    /* Inline input (replaces text) */
+    .r-input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      line-height: 1.4;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #999;
+      outline: none;
+      padding: 0;
+      margin: 0;
+      color: #1a1a1a;
+    }
+
+    .receipt-footnote {
+      font-size: 8px;
+      color: #999;
+      text-align: center;
+      margin-top: 10px;
+      font-style: italic;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 10px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 1000;
+    }
+
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-undo { color: #8cf; cursor: pointer; text-decoration: underline; }
+
+    /* Print styles */
+    @media print {
+      body { padding: 0; background: #fff; }
+      .input-column, .actions-wrapper, h1, .receipt-footnote { display: none !important; }
+      .layout { justify-content: center; }
+      .receipt-wrapper { border: none; box-shadow: none; padding: 0; background: #fff; }
+      .r-del { display: none !important; }
+    }
+
+    .input-wrapper { position: relative; }
+
+    .suggestion {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      right: 10px;
+      color: #999;
+      font-size: 9px;
+      pointer-events: none;
+      display: none;
+    }
+
+    .suggestion.visible { display: block; }
+    .suggestion span { background: #f0f0f0; padding: 2px 5px; border-radius: 2px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.25);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.visible { display: flex; }
+
+    .modal { background: #fff; padding: 20px; width: 280px; max-width: 90%; }
+    .modal-title { font-size: 11px; font-weight: 700; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+    .modal-field { margin-bottom: 10px; }
+    .modal-field label { display: block; font-size: 8px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+    .modal-field input { width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 7px 9px; border: 1px solid #ddd; outline: none; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+
+    .height-row { display: flex; gap: 6px; }
+    .height-row .bio-field { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ENERGY RECEIPT</h1>
+
+    <div class="layout">
+      <div class="input-column">
+        <div class="profile-section">
+          <div class="input-label">Profile</div>
+          <select class="input-select" id="profile-select">
+            <option value="Cassie">Cassie</option>
+            <option value="Kyle">Kyle</option>
+            <option value="__new__">+ New Profile...</option>
+          </select>
+
+          <div class="bio-stats visible" id="bio-stats">
+            <div class="bio-stats-grid">
+              <div class="bio-field">
+                <label>Sex</label>
+                <select id="bio-sex">
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                </select>
+              </div>
+              <div class="bio-field">
+                <label>Age</label>
+                <input type="number" id="bio-age" placeholder="29">
+              </div>
+              <div class="bio-field">
+                <label>Weight (lb)</label>
+                <input type="number" id="bio-weight" placeholder="150">
+              </div>
+              <div class="bio-field">
+                <label>Target Weight</label>
+                <input type="number" id="bio-target-weight" placeholder="145">
+              </div>
+            </div>
+            <div class="height-row" style="margin-top:10px;">
+              <div class="bio-field">
+                <label>Height (ft)</label>
+                <input type="number" id="bio-height-ft" placeholder="5">
+              </div>
+              <div class="bio-field">
+                <label>Height (in)</label>
+                <input type="number" id="bio-height-in" placeholder="6">
+              </div>
+            </div>
+            <div class="bio-stats-grid" style="margin-top:10px;">
+              <div class="bio-field">
+                <label>Base Burn <span class="auto-tag" id="burn-auto-tag">(auto)</span></label>
+                <input type="number" id="bio-burn" placeholder="1700">
+              </div>
+              <div class="bio-field">
+                <label>Target Intake <span class="auto-tag" id="cal-auto-tag">(auto)</span></label>
+                <input type="number" id="bio-target-cal" placeholder="1600">
+              </div>
+              <div class="bio-field">
+                <label>Activity Goal <span class="auto-tag" id="activity-auto-tag">(MET)</span></label>
+                <input type="number" id="bio-target-activity" placeholder="220">
+              </div>
+              <div class="bio-field">
+                <label>Target Protein <span class="auto-tag" id="protein-auto-tag">(auto)</span></label>
+                <input type="number" id="bio-target-protein" placeholder="145">
+              </div>
+            </div>
+            <div style="font-size:8px;color:#888;margin-top:8px;" id="goal-note"></div>
+            <div class="bio-stats-grid" style="margin-top:8px;">
+              <div class="bio-field">
+                <label>&nbsp;</label>
+                <button class="bio-btn" id="recalc-btn" style="font-size:7px;padding:4px 6px;">Recalc</button>
+              </div>
+            </div>
+            <div class="bio-actions">
+              <button class="bio-btn primary" id="bio-save-btn">Save</button>
+              <button class="bio-btn" id="bio-edit-btn" style="display:none;">Edit</button>
+              <button class="bio-btn" id="bio-cancel-btn" style="display:none;">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="intake-section">
+          <div class="input-label">What did you eat & do today?</div>
+          <div class="input-wrapper">
+            <textarea class="input-box intake-input" id="input" placeholder="coffee with olive oil&#10;indian butter chicken with rice&#10;1 cup blueberries&#10;pickleball 40min"></textarea>
+            <div class="suggestion" id="suggestion"></div>
+          </div>
+          <div class="suggestion-chips">
+            <button class="chip" data-insert="1 cup blueberries">1 cup blueberries</button>
+            <button class="chip" data-insert="10 chunks watermelon">10 chunks watermelon</button>
+            <button class="chip" data-insert="pickleball 40min">pickleball 40min</button>
+            <button class="chip" data-insert="2 tbsp olive oil">2 tbsp olive oil</button>
+          </div>
+          <div class="input-hint">One item per line. Units only when typed. Tab to autocomplete.</div>
+        </div>
+
+        <div class="button-row">
+          <button class="generate-btn" id="generate-btn">Generate</button>
+          <span class="reset-link" id="reset-link">Start over</span>
+        </div>
+      </div>
+
+      <div class="receipt-column">
+        <div class="receipt-wrapper" id="receipt-wrapper">
+          <div class="actions-wrapper">
+            <button class="actions-btn" id="actions-btn">•••</button>
+            <div class="actions-dropdown" id="actions-dropdown">
+              <button id="copy-btn">Copy</button>
+              <button id="png-btn">PNG</button>
+              <button id="print-btn">Print</button>
+            </div>
+          </div>
+          <div class="receipt-header">
+            <div class="receipt-title-block">
+              <div class="receipt-title">ENERGY RECEIPT</div>
+              <div class="receipt-subtitle">daily intake & expenditure</div>
+            </div>
+          </div>
+          <div class="receipt-body">
+            <div class="receipt-content" id="receipt"></div>
+          </div>
+          <div class="receipt-footnote" id="receipt-footnote" style="display:none;">* some values estimated</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span id="toast-message">Copied!</span>
+    <span class="toast-undo" id="toast-undo" style="display:none;">Undo</span>
+  </div>
+
+  <div class="modal-overlay" id="new-profile-modal">
+    <div class="modal">
+      <div class="modal-title">New Profile</div>
+      <div class="modal-field">
+        <label>Name</label>
+        <input type="text" id="new-profile-name" placeholder="Enter name">
+      </div>
+      <div class="modal-actions">
+        <button class="bio-btn primary" id="create-profile-btn">Create</button>
+        <button class="bio-btn" id="cancel-profile-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Public version - no database connection (uses built-in estimates)
+    const SUPABASE_URL = null;
+    const SUPABASE_KEY = null;
+
+    const WIDTH = 42;
+    const DEFAULT_BURN = 1700;
+    const SIMILARITY_THRESHOLD = 0.75;
+
+    let foodsCache = [];
+    let hasEstimates = false;
+    let burnManualOverride = false;
+    let calManualOverride = false;
+    let proteinManualOverride = false;
+
+    let receiptData = { foods: [], activities: [], name: 'Cassie', baseBurn: DEFAULT_BURN, date: new Date(), day: 1 };
+    let profiles = {};
+    let deletedItem = null;
+    let deleteTimeout = null;
+    let isEditing = false;  // Flag to prevent re-render during inline edit
+
+    const activityRates = {
+      'pickleball': 8, 'walking': 4, 'running': 12, 'cycling': 8,
+      'swimming': 10, 'yoga': 3, 'weights': 5, 'hiit': 12, 'tennis': 8,
+      'hiking': 6, 'dancing': 7, 'boxing': 10, 'climbing': 9
+    };
+
+    const unitWords = ['cup', 'cups', 'tbsp', 'tsp', 'oz', 'slice', 'slices', 'piece', 'pieces', 'chunk', 'chunks', 'scoop', 'scoops', 'serving', 'servings', 'glass'];
+
+    const nutritionEstimates = {
+      'coffee': { cal: 5, p: 0, f: 0, c: 1 },
+      'espresso': { cal: 5, p: 0, f: 0, c: 1 },
+      'olive oil': { cal: 120, p: 0, f: 14, c: 0 },
+      'oil': { cal: 120, p: 0, f: 14, c: 0 },
+      'butter': { cal: 100, p: 0, f: 11, c: 0 },
+      'milk': { cal: 30, p: 2, f: 1, c: 3 },
+      'chicken': { cal: 230, p: 35, f: 9, c: 0 },
+      'steak': { cal: 350, p: 40, f: 18, c: 0 },
+      'beef': { cal: 300, p: 30, f: 20, c: 0 },
+      'salmon': { cal: 250, p: 30, f: 12, c: 0 },
+      'fish': { cal: 200, p: 28, f: 8, c: 0 },
+      'shrimp': { cal: 120, p: 24, f: 2, c: 0 },
+      'tofu': { cal: 150, p: 15, f: 8, c: 4 },
+      'egg': { cal: 70, p: 6, f: 5, c: 0 },
+      'eggs': { cal: 140, p: 12, f: 10, c: 0 },
+      'rice': { cal: 200, p: 4, f: 0, c: 45 },
+      'naan': { cal: 150, p: 5, f: 3, c: 28 },
+      'bread': { cal: 80, p: 3, f: 1, c: 15 },
+      'pasta': { cal: 250, p: 8, f: 2, c: 50 },
+      'noodles': { cal: 220, p: 7, f: 2, c: 45 },
+      'curry': { cal: 300, p: 15, f: 18, c: 15 },
+      'butter chicken': { cal: 400, p: 30, f: 22, c: 12 },
+      'tikka masala': { cal: 380, p: 28, f: 20, c: 14 },
+      'indian': { cal: 350, p: 18, f: 16, c: 30 },
+      'thai': { cal: 380, p: 20, f: 14, c: 40 },
+      'chinese': { cal: 400, p: 18, f: 16, c: 45 },
+      'mexican': { cal: 450, p: 22, f: 18, c: 50 },
+      'italian': { cal: 400, p: 15, f: 14, c: 55 },
+      'chipotle': { cal: 650, p: 40, f: 22, c: 75 },
+      'burrito': { cal: 700, p: 30, f: 25, c: 80 },
+      'bowl': { cal: 500, p: 25, f: 15, c: 60 },
+      'tacos': { cal: 350, p: 18, f: 16, c: 35 },
+      'pizza': { cal: 300, p: 12, f: 12, c: 35 },
+      'burger': { cal: 550, p: 30, f: 30, c: 40 },
+      'sandwich': { cal: 400, p: 20, f: 18, c: 40 },
+      'fries': { cal: 300, p: 4, f: 15, c: 40 },
+      'sushi': { cal: 300, p: 15, f: 6, c: 45 },
+      'nigiri': { cal: 50, p: 4, f: 1, c: 7 },
+      'roll': { cal: 250, p: 10, f: 8, c: 35 },
+      'blueberries': { cal: 85, p: 1, f: 0, c: 21 },
+      'blueberry': { cal: 85, p: 1, f: 0, c: 21 },
+      'watermelon': { cal: 6, p: 0, f: 0, c: 1.5 },
+      'banana': { cal: 105, p: 1, f: 0, c: 27 },
+      'apple': { cal: 95, p: 0, f: 0, c: 25 },
+      'orange': { cal: 60, p: 1, f: 0, c: 15 },
+      'strawberries': { cal: 50, p: 1, f: 0, c: 12 },
+      'mango': { cal: 100, p: 1, f: 0, c: 25 },
+      'cabbage': { cal: 25, p: 1, f: 0, c: 6 },
+      'salad': { cal: 100, p: 3, f: 7, c: 8 },
+      'broccoli': { cal: 55, p: 4, f: 0, c: 11 },
+      'spinach': { cal: 25, p: 3, f: 0, c: 4 },
+      'avocado': { cal: 160, p: 2, f: 15, c: 9 },
+      'popcorn': { cal: 55, p: 1, f: 3, c: 8 },
+      'chips': { cal: 150, p: 2, f: 10, c: 15 },
+      'nuts': { cal: 180, p: 5, f: 16, c: 6 },
+      'almonds': { cal: 170, p: 6, f: 15, c: 6 },
+      'martini': { cal: 230, p: 0, f: 0, c: 25 },
+      'cocktail': { cal: 200, p: 0, f: 0, c: 20 },
+      'wine': { cal: 125, p: 0, f: 0, c: 4 },
+      'beer': { cal: 150, p: 1, f: 0, c: 13 },
+      'smoothie': { cal: 250, p: 5, f: 3, c: 50 },
+      'juice': { cal: 110, p: 1, f: 0, c: 26 },
+      'latte': { cal: 150, p: 8, f: 6, c: 15 },
+      'tea': { cal: 2, p: 0, f: 0, c: 0 },
+      'protein shake': { cal: 120, p: 25, f: 1, c: 2 },
+      'protein': { cal: 120, p: 25, f: 1, c: 2 },
+      'yogurt': { cal: 100, p: 10, f: 2, c: 12 },
+      'cheese': { cal: 110, p: 7, f: 9, c: 0 },
+      'oatmeal': { cal: 150, p: 5, f: 3, c: 27 },
+      'cereal': { cal: 150, p: 3, f: 1, c: 30 },
+      'pancake': { cal: 150, p: 4, f: 5, c: 22 },
+      'waffle': { cal: 180, p: 5, f: 6, c: 25 },
+      'bacon': { cal: 80, p: 6, f: 6, c: 0 },
+      'sausage': { cal: 150, p: 8, f: 12, c: 1 },
+      'toast': { cal: 80, p: 3, f: 1, c: 15 },
+      'soup': { cal: 150, p: 8, f: 5, c: 15 }
+    };
+
+    // Utility
+    function formatDate(d) {
+      return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`;
+    }
+
+    function leftRight(left, right, width = WIDTH) {
+      const space = Math.max(1, width - left.length - right.length);
+      return left + ' '.repeat(space) + right;
+    }
+
+    function divider(width = WIDTH) { return '-'.repeat(width); }
+    function roundTo10(n) { return Math.round(n / 10) * 10; }
+
+    function tokenSimilarity(a, b) {
+      const tokensA = a.toLowerCase().split(/\s+/).filter(t => t.length > 2);
+      const tokensB = b.toLowerCase().split(/\s+/).filter(t => t.length > 2);
+      if (tokensA.length === 0 || tokensB.length === 0) return 0;
+      let matches = 0;
+      for (const ta of tokensA) {
+        for (const tb of tokensB) {
+          if (ta === tb || ta.includes(tb) || tb.includes(ta)) { matches++; break; }
+        }
+      }
+      return matches / Math.max(tokensA.length, tokensB.length);
+    }
+
+    // ============================================================
+    // METRIC CALCULATIONS - Rewritten with explicit unit handling
+    // ============================================================
+
+    const SAFETY_FLOOR = 1600;    // Minimum food intake (kcal)
+    const BASELINE_METS = 5.0;    // Moderate activity (brisk walking, recreational sports)
+    const BASELINE_HOURS = 0.75;  // 45 minutes per day
+    const DAILY_DEFICIT = 750;    // For 1.5 lbs/week loss (750 kcal/day)
+    const GOAL_RATE = 1.5;        // lbs per week loss target
+
+    // Calculate dynamic activity goal based on body weight
+    // Formula: Weight_kg × METs × Hours
+    function calculateActivityFloor(weightKg) {
+      const activity = weightKg * BASELINE_METS * BASELINE_HOURS;
+      return Math.round(activity / 10) * 10;  // Round to nearest 10
+    }
+
+    // Calculate all metrics at once to ensure consistency
+    function calculateMetrics() {
+      // 1. READ RAW VALUES FROM DOM
+      const sex = document.getElementById('bio-sex').value;
+      const ageRaw = document.getElementById('bio-age').value;
+      const weightRaw = document.getElementById('bio-weight').value;
+      const heightFtRaw = document.getElementById('bio-height-ft').value;
+      const heightInRaw = document.getElementById('bio-height-in').value;
+      const targetWeightRaw = document.getElementById('bio-target-weight').value;
+
+      const age = parseInt(ageRaw);
+      const weightLbs = parseFloat(weightRaw);
+      const heightFt = parseFloat(heightFtRaw);
+      const heightIn = parseFloat(heightInRaw);
+      const currentWeight = weightLbs;
+      const targetWeight = parseFloat(targetWeightRaw);
+
+      // Validate required fields
+      if (isNaN(weightLbs) || isNaN(heightFt) || isNaN(age)) {
+        return null;
+      }
+
+      // 2. FORCE UNIT CONVERSIONS (exact multipliers)
+      const weightKg = weightLbs * 0.453592;
+      const totalInches = (heightFt * 12) + (isNaN(heightIn) ? 0 : heightIn);
+      const heightCm = totalInches * 2.54;
+
+      // 3. CALCULATE BMR (Mifflin-St Jeor)
+      let bmr;
+      if (sex === 'male') {
+        bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) + 5;
+      } else {
+        bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) - 161;
+      }
+
+      // 4. CALCULATE BASE BURN (Sedentary TDEE)
+      const baseBurn = Math.round(bmr * 1.2);
+
+      // 5. CALCULATE TARGET INTAKE AND TARGET ACTIVITY (High Flux Model)
+      //
+      // High Flux = always include baseline activity, eat to fuel workouts
+      // Activity Floor = Weight_kg × 5.0 METs × 0.75 hours (45 min moderate)
+      // Total Energy Output = Base Burn (sedentary TDEE) + Activity Floor
+      //
+      const activityFloor = calculateActivityFloor(weightKg);
+      let targetIntake;
+      let targetActivity;
+
+      const diff = targetWeight - currentWeight;
+
+      if (isNaN(targetWeight)) {
+        // No target weight set - default to high flux maintenance
+        targetActivity = activityFloor;
+        targetIntake = baseBurn + targetActivity;
+      } else if (diff > 3) {
+        // Gaining mode: +300 surplus on top of high flux output
+        targetActivity = activityFloor;
+        const totalOutput = baseBurn + targetActivity;
+        targetIntake = totalOutput + 300;
+      } else if (diff >= -3) {
+        // Maintaining mode: HIGH FLUX - eat to match total output
+        targetActivity = activityFloor;
+        targetIntake = baseBurn + targetActivity;
+      } else {
+        // Losing mode: deficit from total output, with safety floors
+        const totalOutput = baseBurn + activityFloor;
+        const rawTargetIntake = totalOutput - DAILY_DEFICIT;
+
+        if (rawTargetIntake < SAFETY_FLOOR) {
+          // Food would be too low - cap at floor, increase activity to hit deficit
+          targetIntake = SAFETY_FLOOR;
+          const foodDeficit = totalOutput - SAFETY_FLOOR;
+          const additionalActivity = DAILY_DEFICIT - foodDeficit;
+          targetActivity = activityFloor + additionalActivity;
+        } else {
+          // Can achieve deficit with food while keeping activity at floor
+          targetIntake = rawTargetIntake;
+          targetActivity = activityFloor;
+        }
+      }
+
+      // 6. CALCULATE TARGET PROTEIN (1g per lb of target weight)
+      const targetProtein = !isNaN(targetWeight) ? Math.round(targetWeight) : Math.round(weightLbs);
+
+      return {
+        bmr: Math.round(bmr),
+        baseBurn: baseBurn,
+        targetIntake: Math.round(targetIntake),
+        targetActivity: Math.round(targetActivity),
+        targetProtein: targetProtein
+      };
+    }
+
+    // Wrapper functions for backward compatibility
+    function calculateBMR() {
+      const metrics = calculateMetrics();
+      return metrics ? metrics.baseBurn : null;
+    }
+
+    function calculateTargetCal() {
+      const metrics = calculateMetrics();
+      return metrics ? metrics.targetIntake : null;
+    }
+
+    function calculateTargetActivity() {
+      const metrics = calculateMetrics();
+      return metrics ? metrics.targetActivity : 0;
+    }
+
+    function calculateTargetProtein() {
+      const metrics = calculateMetrics();
+      return metrics ? metrics.targetProtein : null;
+    }
+
+    function calculateGoalNote() {
+      const currentWeight = parseFloat(document.getElementById('bio-weight').value);
+      const targetWeight = parseFloat(document.getElementById('bio-target-weight').value);
+      if (isNaN(targetWeight) || isNaN(currentWeight)) return 'High flux: eat to fuel activity';
+
+      const diff = targetWeight - currentWeight;
+      if (diff > 3) return 'Goal: gaining (+300 surplus) • High flux active';
+      if (diff >= -3) return 'Goal: maintaining • High flux active';
+
+      const lbsToLose = currentWeight - targetWeight;
+      const weeksToGoal = lbsToLose / GOAL_RATE;
+      const daysToGoal = Math.round(weeksToGoal * 7);
+      const goalDate = new Date();
+      goalDate.setDate(goalDate.getDate() + daysToGoal);
+      const goalDateStr = goalDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+      return `Goal: lose ${GOAL_RATE} lbs/week → ${goalDateStr} • High flux active`;
+    }
+
+    function updateAutoCalculations(force = false) {
+      // Calculate all metrics once
+      const metrics = calculateMetrics();
+
+      if (!metrics) {
+        document.getElementById('goal-note').textContent = '';
+        updateLivePreview();
+        return;
+      }
+
+      // Update Base Burn
+      if (!burnManualOverride || force) {
+        document.getElementById('bio-burn').value = metrics.baseBurn;
+        receiptData.baseBurn = metrics.baseBurn;
+        document.getElementById('burn-auto-tag').textContent = '(auto)';
+      }
+
+      // Update Target Intake
+      if (!calManualOverride || force) {
+        document.getElementById('bio-target-cal').value = metrics.targetIntake;
+        document.getElementById('cal-auto-tag').textContent = '(auto)';
+      }
+
+      // Always auto-calculate activity
+      document.getElementById('bio-target-activity').value = metrics.targetActivity;
+      document.getElementById('activity-auto-tag').textContent = '(auto)';
+
+      // Update Target Protein
+      if (!proteinManualOverride || force) {
+        document.getElementById('bio-target-protein').value = metrics.targetProtein;
+        document.getElementById('protein-auto-tag').textContent = '(auto)';
+      }
+
+      // Update goal note
+      document.getElementById('goal-note').textContent = calculateGoalNote();
+      updateLivePreview();
+    }
+
+    // Profiles
+    function loadProfiles() {
+      const saved = localStorage.getItem('energyReceiptProfiles');
+      if (saved) profiles = JSON.parse(saved);
+      updateProfileDropdown();
+    }
+
+    function saveProfiles() { localStorage.setItem('energyReceiptProfiles', JSON.stringify(profiles)); }
+
+    function updateProfileDropdown() {
+      const select = document.getElementById('profile-select');
+      select.innerHTML = '';
+      ['Cassie', 'Kyle'].forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name; opt.textContent = name;
+        select.appendChild(opt);
+      });
+      Object.keys(profiles).filter(n => !['Cassie', 'Kyle'].includes(n)).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name; opt.textContent = name;
+        select.appendChild(opt);
+      });
+      const newOpt = document.createElement('option');
+      newOpt.value = '__new__'; newOpt.textContent = '+ New Profile...';
+      select.appendChild(newOpt);
+    }
+
+    function loadCurrentProfile() {
+      const name = document.getElementById('profile-select').value;
+      if (name === '__new__') return;
+      receiptData.name = name;
+      burnManualOverride = calManualOverride = proteinManualOverride = false;
+      const profile = profiles[name];
+      // Helper to display value (handles null/undefined vs 0)
+      const displayVal = (val) => val === null || val === undefined ? '' : val;
+
+      if (profile && profile.saved) {
+        document.getElementById('bio-sex').value = profile.sex || 'female';
+        document.getElementById('bio-age').value = displayVal(profile.age);
+        document.getElementById('bio-weight').value = displayVal(profile.weight);
+        document.getElementById('bio-height-ft').value = displayVal(profile.heightFt);
+        document.getElementById('bio-height-in').value = displayVal(profile.heightIn);
+        document.getElementById('bio-burn').value = profile.baseBurn || DEFAULT_BURN;
+        document.getElementById('bio-target-weight').value = displayVal(profile.targetWeight);
+        document.getElementById('bio-target-cal').value = displayVal(profile.targetCal);
+        document.getElementById('bio-target-protein').value = displayVal(profile.targetProtein);
+        // Always recalculate target activity (it's derived, not saved)
+        const targetActivity = calculateTargetActivity();
+        document.getElementById('bio-target-activity').value = targetActivity;
+        receiptData.baseBurn = profile.baseBurn || DEFAULT_BURN;
+        burnManualOverride = profile.burnManual || false;
+        calManualOverride = profile.calManual || false;
+        proteinManualOverride = profile.proteinManual || false;
+        updateAutoTags();
+        setBioFieldsReadOnly(true);
+      } else {
+        ['bio-sex', 'bio-age', 'bio-weight', 'bio-height-ft', 'bio-height-in', 'bio-burn', 'bio-target-weight', 'bio-target-cal', 'bio-target-activity', 'bio-target-protein'].forEach(id => {
+          const el = document.getElementById(id);
+          if (id === 'bio-sex') el.value = 'female';
+          else el.value = '';
+        });
+        receiptData.baseBurn = DEFAULT_BURN;
+        setBioFieldsReadOnly(false);
+      }
+      updateLivePreview();
+    }
+
+    function updateAutoTags() {
+      document.getElementById('burn-auto-tag').textContent = burnManualOverride ? '' : '(auto)';
+      document.getElementById('cal-auto-tag').textContent = calManualOverride ? '' : '(auto)';
+      document.getElementById('activity-auto-tag').textContent = '(auto)';  // Always auto
+      document.getElementById('protein-auto-tag').textContent = proteinManualOverride ? '' : '(auto)';
+    }
+
+    function setBioFieldsReadOnly(readonly) {
+      ['bio-sex', 'bio-age', 'bio-weight', 'bio-height-ft', 'bio-height-in', 'bio-burn', 'bio-target-weight', 'bio-target-cal', 'bio-target-activity', 'bio-target-protein'].forEach(id => {
+        document.getElementById(id).disabled = readonly;
+      });
+      document.getElementById('bio-save-btn').style.display = readonly ? 'none' : 'inline-block';
+      document.getElementById('bio-edit-btn').style.display = readonly ? 'inline-block' : 'none';
+      document.getElementById('bio-cancel-btn').style.display = readonly ? 'none' : 'inline-block';
+      document.getElementById('recalc-btn').style.display = readonly ? 'none' : 'inline-block';
+    }
+
+    function saveCurrentProfile() {
+      const name = document.getElementById('profile-select').value;
+      // Use helper to handle 0 values correctly (0 is valid, empty string is null)
+      const parseIntOrNull = (val) => { const v = parseInt(val); return isNaN(v) ? null : v; };
+      const parseFloatOrNull = (val) => { const v = parseFloat(val); return isNaN(v) ? null : v; };
+
+      profiles[name] = {
+        saved: true,
+        sex: document.getElementById('bio-sex').value,
+        age: parseIntOrNull(document.getElementById('bio-age').value),
+        weight: parseFloatOrNull(document.getElementById('bio-weight').value),
+        heightFt: parseIntOrNull(document.getElementById('bio-height-ft').value),
+        heightIn: parseIntOrNull(document.getElementById('bio-height-in').value),
+        baseBurn: parseInt(document.getElementById('bio-burn').value) || DEFAULT_BURN,
+        targetWeight: parseFloatOrNull(document.getElementById('bio-target-weight').value),
+        targetCal: parseIntOrNull(document.getElementById('bio-target-cal').value),
+        targetProtein: parseIntOrNull(document.getElementById('bio-target-protein').value),
+        burnManual: burnManualOverride, calManual: calManualOverride, proteinManual: proteinManualOverride
+      };
+      receiptData.baseBurn = profiles[name].baseBurn;
+      saveProfiles();
+      setBioFieldsReadOnly(true);
+      updateLivePreview();
+    }
+
+    // Food DB (disabled in public version - uses built-in estimates)
+    async function fetchFoods() {
+      if (!SUPABASE_URL) return [];  // Public version: no database
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/foods?select=*`, {
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+        });
+        return await res.json();
+      } catch (e) { return []; }
+    }
+
+    function findFood(term) {
+      const lower = term.toLowerCase().trim();
+      let food = foodsCache.find(f => f.item.toLowerCase() === lower);
+      if (food) return { food, exact: true };
+      for (const f of foodsCache) {
+        const baseName = f.item.toLowerCase().split('(')[0].trim();
+        if (tokenSimilarity(lower, baseName) >= SIMILARITY_THRESHOLD) return { food: f, exact: false };
+        if (lower === baseName) return { food: f, exact: true };
+      }
+      return null;
+    }
+
+    function estimateNutrition(term) {
+      const lower = term.toLowerCase();
+      let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
+      const matchedKeys = [];
+      const sortedKeys = Object.keys(nutritionEstimates).sort((a, b) => b.length - a.length);
+      for (const key of sortedKeys) {
+        if (lower.includes(key) && !matchedKeys.some(mk => mk.includes(key) || key.includes(mk))) {
+          const est = nutritionEstimates[key];
+          totalCal += est.cal; totalP += est.p; totalF += est.f; totalC += est.c;
+          matchedKeys.push(key);
+        }
+      }
+      return matchedKeys.length === 0 ? { cal: 250, p: 12, f: 10, c: 25 } : { cal: totalCal, p: totalP, f: totalF, c: totalC };
+    }
+
+    function formatFoodName(term) {
+      const smallWords = ['and', 'a', 'the', 'with', 'of', 'in', 'on', 'for', 'to'];
+      return term.split(' ').map((w, i) => (i > 0 && smallWords.includes(w.toLowerCase())) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    }
+
+    // Parsing
+    function parseLine(line) {
+      const lower = line.toLowerCase().trim();
+      if (!lower) return null;
+      let actMatch = lower.match(/(\d+)\s*min(?:utes?)?\s+(\w+)/);
+      if (!actMatch) {
+        actMatch = lower.match(/(\w+)\s+(\d+)\s*min(?:utes?)?/);
+        if (actMatch) actMatch = [null, actMatch[2], actMatch[1]];
+      }
+      if (actMatch) {
+        const mins = parseInt(actMatch[1]);
+        const activity = actMatch[2];
+        if (activityRates[activity]) {
+          return { type: 'activity', name: activity.charAt(0).toUpperCase() + activity.slice(1), mins, cal: mins * activityRates[activity], estimated: false };
+        }
+      }
+      let qty = 1, unit = null, searchTerm = lower, explicitCal = null;
+      const calMatch = lower.match(/(\d+)\s*kcal/);
+      if (calMatch) { explicitCal = parseInt(calMatch[1]); searchTerm = searchTerm.replace(/\d+\s*kcal/, '').trim(); }
+      const unitPattern = new RegExp(`^(\\d+)\\s+(${unitWords.join('|')})s?\\s+(?:of\\s+)?(.+)`, 'i');
+      const qtyUnitMatch = searchTerm.match(unitPattern);
+      if (qtyUnitMatch) {
+        qty = parseInt(qtyUnitMatch[1]); unit = qtyUnitMatch[2].toLowerCase().replace(/s$/, ''); searchTerm = qtyUnitMatch[3].trim();
+      } else {
+        const simpleQty = searchTerm.match(/^(\d+)x?\s+(.+)/);
+        if (simpleQty) { qty = parseInt(simpleQty[1]); searchTerm = simpleQty[2].trim(); }
+      }
+      const result = findFood(searchTerm);
+      if (result) {
+        const { food } = result;
+        return { type: 'food', qty, name: food.item.split('(')[0].trim(), unit, cal: explicitCal !== null ? explicitCal : Math.round(food.calories * qty), p: Math.round(food.protein * qty), f: Math.round(food.fat * qty), c: Math.round(food.carbs * qty), fiber: Math.round((food.fiber || 0) * qty), estimated: false };
+      } else {
+        const est = estimateNutrition(searchTerm);
+        return { type: 'food', qty, name: formatFoodName(searchTerm), unit, cal: explicitCal !== null ? explicitCal : Math.round(est.cal * qty), p: Math.round(est.p * qty), f: Math.round(est.f * qty), c: Math.round(est.c * qty), fiber: 0, estimated: true };
+      }
+    }
+
+    function parseInput() {
+      const input = document.getElementById('input').value;
+      receiptData.foods = [];
+      receiptData.activities = [];
+      input.split('\n').filter(l => l.trim()).forEach(line => {
+        const parsed = parseLine(line);
+        if (parsed) {
+          if (parsed.type === 'food') receiptData.foods.push(parsed);
+          else receiptData.activities.push(parsed);
+        }
+      });
+    }
+
+    function calculateTotals() {
+      let totalCal = 0, totalP = 0, totalF = 0, totalC = 0, totalFiber = 0;
+      receiptData.foods.forEach(f => { totalCal += f.cal; totalP += f.p; totalF += f.f; totalC += f.c; totalFiber += f.fiber || 0; });
+      let totalBurn = receiptData.baseBurn;
+      receiptData.activities.forEach(a => { totalBurn += a.cal; });
+      return { totalCal, totalP, totalF, totalC, totalFiber, totalBurn, net: totalCal - totalBurn };
+    }
+
+    // Plain text receipt (for copy)
+    function generateReceiptText() {
+      const totals = calculateTotals();
+      const dayStr = String(receiptData.day).padStart(2, '0');
+      let r = `DATE: ${formatDate(receiptData.date)}\nNAME: ${receiptData.name}\nNET: ${totals.net} kcal\nDAY: ${dayStr}\n${divider()}\n`;
+      receiptData.foods.forEach(f => {
+        const unitStr = f.unit ? ` (${f.unit})` : '';
+        r += leftRight(`${f.qty}x ${f.name}${unitStr}`, `${f.estimated ? '~' : ''}${f.cal} kcal`) + '\n';
+        r += `   PRO ${f.p}g | FAT ${f.f}g | CARB ${f.c}g\n`;
+      });
+      r += `${divider()}\nINTAKE\n${leftRight('  Calories In:', `${totals.totalCal} kcal`)}\n\nBURN\n${leftRight('  Base Burn:', `${receiptData.baseBurn} kcal`)}\n`;
+      receiptData.activities.forEach(a => { r += leftRight(`  ${a.name} (${a.mins}m):`, `${a.cal} kcal`) + '\n'; });
+      r += `\n${divider()}\nBALANCE\n${leftRight('  Net:', `${totals.net} kcal`)}\n${leftRight('  Protein:', `${totals.totalP} g`)}\n${leftRight('  Fat:', `${totals.totalF} g`)}\n${leftRight('  Carbs:', `${totals.totalC} g`)}\n${leftRight('  Fiber:', `${totals.totalFiber} g`)}\n\n${divider()}\n              END OF LOG.`;
+      return r;
+    }
+
+    // Interactive receipt rendering
+    function renderReceipt() {
+      const totals = calculateTotals();
+      hasEstimates = receiptData.foods.some(f => f.estimated);
+      const container = document.getElementById('receipt');
+      container.innerHTML = '';
+
+      // Header (with editable date and day)
+      const hdr = document.createElement('div');
+      const dayStr = String(receiptData.day).padStart(2, '0');
+      hdr.innerHTML = `<span class="r-date r-edit">DATE: ${formatDate(receiptData.date)}</span>\nNAME: ${receiptData.name}\nNET: ${totals.net} kcal\n<span class="r-day r-edit">DAY: ${dayStr}</span>\n${divider()}`;
+      hdr.querySelector('.r-date').addEventListener('click', () => startDateEdit(hdr));
+      hdr.querySelector('.r-day').addEventListener('click', () => startDayEdit(hdr));
+      container.appendChild(hdr);
+
+      // Food items
+      receiptData.foods.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = 'r-item';
+        if (idx > 0) row.style.marginTop = '6px';
+
+        const unitStr = f.unit ? ` (${f.unit})` : '';
+        const nameText = `${f.qty}x ${f.name}${unitStr}`;
+        const calText = `${f.estimated ? '~' : ''}${f.cal} kcal`;
+        const macroText = `   PRO ${f.p}g | FAT ${f.f}g | CARB ${f.c}g`;
+
+        row.innerHTML = `<span class="r-line1">${leftRight(nameText, calText)}</span>\n<span class="r-line2">${macroText}</span><span class="r-del">×</span>`;
+
+        // Click on line1 to edit name/cal
+        row.querySelector('.r-line1').addEventListener('click', () => startEdit(row, idx, 'food', f));
+        // Click on line2 to edit macros
+        row.querySelector('.r-line2').addEventListener('click', () => startMacroEdit(row, idx, f));
+        // Delete
+        row.querySelector('.r-del').addEventListener('click', (e) => { e.stopPropagation(); deleteFood(idx); });
+
+        container.appendChild(row);
+      });
+
+      // Intake
+      const intake = document.createElement('div');
+      intake.textContent = `${divider()}\nINTAKE\n${leftRight('  Calories In:', `${totals.totalCal} kcal`)}\n\nBURN\n${leftRight('  Base Burn:', `${receiptData.baseBurn} kcal`)}`;
+      container.appendChild(intake);
+
+      // Activities
+      receiptData.activities.forEach((a, idx) => {
+        const row = document.createElement('div');
+        row.className = 'r-item';
+        row.innerHTML = `<span class="r-line1">${leftRight(`  ${a.name} (${a.mins}m):`, `${a.cal} kcal`)}</span><span class="r-del">×</span>`;
+        row.querySelector('.r-line1').addEventListener('click', () => startActivityEdit(row, idx, a));
+        row.querySelector('.r-del').addEventListener('click', (e) => { e.stopPropagation(); deleteActivity(idx); });
+        container.appendChild(row);
+      });
+
+      // Balance
+      const bal = document.createElement('div');
+      bal.textContent = `\n${divider()}\nBALANCE\n${leftRight('  Net:', `${totals.net} kcal`)}\n${leftRight('  Protein:', `${totals.totalP} g`)}\n${leftRight('  Fat:', `${totals.totalF} g`)}\n${leftRight('  Carbs:', `${totals.totalC} g`)}\n${leftRight('  Fiber:', `${totals.totalFiber} g`)}\n\n${divider()}\n              END OF LOG.`;
+      container.appendChild(bal);
+
+      document.getElementById('receipt-footnote').style.display = hasEstimates ? 'block' : 'none';
+    }
+
+    // Inline editing
+    function startEdit(row, idx, type, item) {
+      isEditing = true;
+      const line1 = row.querySelector('.r-line1');
+      const currentName = item.name;
+      const currentCal = item.cal;
+
+      line1.innerHTML = `${item.qty}x <input class="r-input" type="text" value="${currentName}" style="width:${Math.max(100, currentName.length * 6.5)}px;"> → <input class="r-input" type="number" value="${currentCal}" style="width:55px;text-align:right;"> kcal`;
+
+      const nameInput = line1.querySelectorAll('.r-input')[0];
+      const calInput = line1.querySelectorAll('.r-input')[1];
+
+      nameInput.focus();
+      nameInput.select();
+
+      const save = () => {
+        isEditing = false;
+        receiptData.foods[idx].name = nameInput.value || currentName;
+        receiptData.foods[idx].cal = parseInt(calInput.value) || currentCal;
+        receiptData.foods[idx].estimated = false;
+        renderReceipt();
+        syncTextarea();
+      };
+
+      const cancel = () => { isEditing = false; renderReceipt(); };
+
+      [nameInput, calInput].forEach(inp => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); save(); }
+          else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+        });
+        inp.addEventListener('blur', (e) => {
+          setTimeout(() => {
+            if (!row.contains(document.activeElement)) save();
+          }, 150);
+        });
+      });
+    }
+
+    function startMacroEdit(row, idx, item) {
+      isEditing = true;
+      const line2 = row.querySelector('.r-line2');
+      line2.innerHTML = `   PRO <input class="r-input" type="number" value="${item.p}" style="width:28px;text-align:right;">g | FAT <input class="r-input" type="number" value="${item.f}" style="width:28px;text-align:right;">g | CARB <input class="r-input" type="number" value="${item.c}" style="width:28px;text-align:right;">g`;
+
+      const inputs = line2.querySelectorAll('.r-input');
+      inputs[0].focus();
+      inputs[0].select();
+
+      const save = () => {
+        isEditing = false;
+        receiptData.foods[idx].p = parseInt(inputs[0].value) || 0;
+        receiptData.foods[idx].f = parseInt(inputs[1].value) || 0;
+        receiptData.foods[idx].c = parseInt(inputs[2].value) || 0;
+        renderReceipt();
+        syncTextarea();
+      };
+
+      inputs.forEach(inp => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); save(); }
+          else if (e.key === 'Escape') { e.preventDefault(); isEditing = false; renderReceipt(); }
+        });
+        inp.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (!row.contains(document.activeElement)) save();
+          }, 150);
+        });
+      });
+    }
+
+    function startActivityEdit(row, idx, item) {
+      isEditing = true;
+      const line1 = row.querySelector('.r-line1');
+      line1.innerHTML = `  <input class="r-input" type="text" value="${item.name}" style="width:80px;"> <input class="r-input" type="number" value="${item.mins}" style="width:30px;text-align:right;">m: <input class="r-input" type="number" value="${item.cal}" style="width:40px;text-align:right;"> kcal`;
+
+      const inputs = line1.querySelectorAll('.r-input');
+      inputs[0].focus();
+      inputs[0].select();
+
+      const save = () => {
+        isEditing = false;
+        receiptData.activities[idx].name = inputs[0].value || item.name;
+        receiptData.activities[idx].mins = parseInt(inputs[1].value) || item.mins;
+        receiptData.activities[idx].cal = parseInt(inputs[2].value) || item.cal;
+        renderReceipt();
+        syncTextarea();
+      };
+
+      inputs.forEach(inp => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); save(); }
+          else if (e.key === 'Escape') { e.preventDefault(); isEditing = false; renderReceipt(); }
+        });
+        inp.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (!row.contains(document.activeElement)) save();
+          }, 150);
+        });
+      });
+    }
+
+    function startDateEdit(hdr) {
+      isEditing = true;
+      const dateSpan = hdr.querySelector('.r-date');
+      const currentDate = receiptData.date;
+      const mm = String(currentDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(currentDate.getDate()).padStart(2, '0');
+      const yyyy = currentDate.getFullYear();
+
+      dateSpan.innerHTML = `DATE: <input class="r-input" type="text" value="${mm}/${dd}/${yyyy}" style="width:85px;">`;
+      const input = dateSpan.querySelector('.r-input');
+      input.focus();
+      input.select();
+
+      const save = () => {
+        isEditing = false;
+        const parts = input.value.split('/');
+        if (parts.length === 3) {
+          const newDate = new Date(parseInt(parts[2]), parseInt(parts[0]) - 1, parseInt(parts[1]));
+          if (!isNaN(newDate.getTime())) receiptData.date = newDate;
+        }
+        renderReceipt();
+      };
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); save(); }
+        else if (e.key === 'Escape') { e.preventDefault(); isEditing = false; renderReceipt(); }
+      });
+      input.addEventListener('blur', save);
+    }
+
+    function startDayEdit(hdr) {
+      isEditing = true;
+      const daySpan = hdr.querySelector('.r-day');
+      const currentDay = receiptData.day;
+
+      daySpan.innerHTML = `DAY: <input class="r-input" type="number" value="${currentDay}" style="width:40px;text-align:right;">`;
+      const input = daySpan.querySelector('.r-input');
+      input.focus();
+      input.select();
+
+      const save = () => {
+        isEditing = false;
+        const newDay = parseInt(input.value) || 1;
+        receiptData.day = Math.max(1, newDay);
+        renderReceipt();
+      };
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); save(); }
+        else if (e.key === 'Escape') { e.preventDefault(); isEditing = false; renderReceipt(); }
+      });
+      input.addEventListener('blur', save);
+    }
+
+    function deleteFood(idx) {
+      deletedItem = { type: 'food', item: receiptData.foods[idx], index: idx };
+      receiptData.foods.splice(idx, 1);
+      renderReceipt();
+      syncTextarea();
+      showToast('Item deleted', true);
+    }
+
+    function deleteActivity(idx) {
+      deletedItem = { type: 'activity', item: receiptData.activities[idx], index: idx };
+      receiptData.activities.splice(idx, 1);
+      renderReceipt();
+      syncTextarea();
+      showToast('Activity deleted', true);
+    }
+
+    function undoDelete() {
+      if (!deletedItem) return;
+      if (deletedItem.type === 'food') receiptData.foods.splice(deletedItem.index, 0, deletedItem.item);
+      else receiptData.activities.splice(deletedItem.index, 0, deletedItem.item);
+      deletedItem = null;
+      clearTimeout(deleteTimeout);
+      document.getElementById('toast').classList.remove('visible');
+      renderReceipt();
+      syncTextarea();
+    }
+
+    function syncTextarea() {
+      let lines = [];
+      receiptData.foods.forEach(f => {
+        const unitStr = f.unit ? `1 ${f.unit} ` : '';
+        lines.push(`${f.qty > 1 ? f.qty + ' ' : ''}${unitStr}${f.name.toLowerCase()}`);
+      });
+      receiptData.activities.forEach(a => lines.push(`${a.name.toLowerCase()} ${a.mins}min`));
+      document.getElementById('input').value = lines.join('\n');
+    }
+
+    function updateLivePreview() {
+      if (isEditing) return;  // Don't re-render while editing
+      parseInput();
+      renderReceipt();
+    }
+
+    function showToast(message, showUndo = false) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = message;
+      document.getElementById('toast-undo').style.display = showUndo ? 'inline' : 'none';
+      toast.classList.add('visible');
+      clearTimeout(deleteTimeout);
+      deleteTimeout = setTimeout(() => {
+        toast.classList.remove('visible');
+        deletedItem = null;
+      }, 4000);
+    }
+
+    // Event listeners
+    function setupEventListeners() {
+      document.getElementById('profile-select').addEventListener('change', (e) => {
+        if (e.target.value === '__new__') {
+          document.getElementById('new-profile-modal').classList.add('visible');
+          e.target.value = receiptData.name;
+        } else loadCurrentProfile();
+      });
+
+      ['bio-sex', 'bio-age', 'bio-weight', 'bio-height-ft', 'bio-height-in', 'bio-target-weight'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => updateAutoCalculations());
+      });
+
+      document.getElementById('bio-burn').addEventListener('input', () => {
+        burnManualOverride = true;
+        document.getElementById('burn-auto-tag').textContent = '';
+        receiptData.baseBurn = parseInt(document.getElementById('bio-burn').value) || DEFAULT_BURN;
+        updateLivePreview();
+      });
+
+      document.getElementById('bio-target-cal').addEventListener('input', () => {
+        calManualOverride = true;
+        document.getElementById('cal-auto-tag').textContent = '';
+      });
+
+      document.getElementById('bio-target-protein').addEventListener('input', () => {
+        proteinManualOverride = true;
+        document.getElementById('protein-auto-tag').textContent = '';
+      });
+
+      document.getElementById('recalc-btn').addEventListener('click', () => {
+        burnManualOverride = calManualOverride = proteinManualOverride = false;
+        updateAutoCalculations(true);
+      });
+
+      document.getElementById('bio-save-btn').addEventListener('click', saveCurrentProfile);
+      document.getElementById('bio-edit-btn').addEventListener('click', () => {
+        setBioFieldsReadOnly(false);
+        // Auto-recalculate when entering edit mode
+        burnManualOverride = calManualOverride = proteinManualOverride = false;
+        updateAutoCalculations(true);
+      });
+      document.getElementById('bio-cancel-btn').addEventListener('click', loadCurrentProfile);
+
+      document.getElementById('create-profile-btn').addEventListener('click', () => {
+        const name = document.getElementById('new-profile-name').value.trim();
+        if (name && name !== '__new__') {
+          profiles[name] = { saved: false };
+          saveProfiles();
+          updateProfileDropdown();
+          document.getElementById('profile-select').value = name;
+          document.getElementById('new-profile-modal').classList.remove('visible');
+          document.getElementById('new-profile-name').value = '';
+          loadCurrentProfile();
+        }
+      });
+
+      document.getElementById('cancel-profile-btn').addEventListener('click', () => {
+        document.getElementById('new-profile-modal').classList.remove('visible');
+        document.getElementById('new-profile-name').value = '';
+      });
+
+      document.getElementById('input').addEventListener('input', updateLivePreview);
+
+      document.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const input = document.getElementById('input');
+          const text = chip.dataset.insert;
+          const before = input.value.substring(0, input.selectionStart);
+          const after = input.value.substring(input.selectionStart);
+          input.value = before + (before.length > 0 && !before.endsWith('\n') ? '\n' : '') + text + after;
+          input.focus();
+          updateLivePreview();
+        });
+      });
+
+      document.getElementById('generate-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('generate-btn');
+        btn.textContent = 'UPDATING...';
+        btn.disabled = true;
+        await new Promise(r => setTimeout(r, 200));
+        parseInput();
+        renderReceipt();
+        btn.textContent = 'UPDATED';
+        setTimeout(() => { btn.textContent = 'GENERATE'; btn.disabled = false; }, 600);
+      });
+
+      document.getElementById('reset-link').addEventListener('click', () => {
+        document.getElementById('input').value = '';
+        receiptData.foods = [];
+        receiptData.activities = [];
+        renderReceipt();
+      });
+
+      const actionsBtn = document.getElementById('actions-btn');
+      const actionsDropdown = document.getElementById('actions-dropdown');
+      actionsBtn.addEventListener('click', (e) => { e.stopPropagation(); actionsDropdown.classList.toggle('visible'); });
+      document.addEventListener('click', () => actionsDropdown.classList.remove('visible'));
+
+      document.getElementById('copy-btn').addEventListener('click', () => {
+        navigator.clipboard.writeText(generateReceiptText()).then(() => showToast('Copied!'));
+        actionsDropdown.classList.remove('visible');
+      });
+
+      document.getElementById('print-btn').addEventListener('click', () => {
+        actionsDropdown.classList.remove('visible');
+        window.print();
+      });
+
+      document.getElementById('png-btn').addEventListener('click', async () => {
+        actionsDropdown.classList.remove('visible');
+        const wrapper = document.getElementById('receipt-wrapper');
+        if (typeof html2canvas === 'undefined') {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+          script.onload = () => exportPNG(wrapper);
+          document.head.appendChild(script);
+        } else exportPNG(wrapper);
+      });
+
+      document.getElementById('toast-undo').addEventListener('click', undoDelete);
+
+      setupAutocomplete();
+    }
+
+    async function exportPNG(wrapper) {
+      const canvas = await html2canvas(wrapper, { backgroundColor: '#f9f9f6', scale: 2 });
+      const link = document.createElement('a');
+      link.download = `energy-receipt-${formatDate(new Date()).replace(/\//g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('PNG saved!');
+    }
+
+    function setupAutocomplete() {
+      const inputEl = document.getElementById('input');
+      const suggestionEl = document.getElementById('suggestion');
+      let currentSuggestion = null;
+
+      inputEl.addEventListener('input', () => {
+        const cursorPos = inputEl.selectionStart;
+        const lines = inputEl.value.substring(0, cursorPos).split('\n');
+        const currentLine = lines[lines.length - 1].toLowerCase().trim();
+        if (currentLine.length < 2) { suggestionEl.classList.remove('visible'); currentSuggestion = null; return; }
+        const searchTerm = currentLine.replace(/^\d+x?\s*/, '').replace(/^\d+\s+(cup|cups|tbsp|tsp|oz|slice|slices|piece|pieces|chunk|chunks|scoop|scoops|serving|servings|glass)s?\s+(?:of\s+)?/i, '');
+        const match = foodsCache.find(f => f.item.toLowerCase().startsWith(searchTerm) || f.item.toLowerCase().includes(searchTerm));
+        if (match && match.item.toLowerCase() !== searchTerm) {
+          currentSuggestion = match.item;
+          suggestionEl.innerHTML = `<span>Tab: ${match.item}</span>`;
+          suggestionEl.classList.add('visible');
+        } else { suggestionEl.classList.remove('visible'); currentSuggestion = null; }
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && currentSuggestion) {
+          e.preventDefault();
+          const cursorPos = inputEl.selectionStart;
+          const before = inputEl.value.substring(0, cursorPos);
+          const after = inputEl.value.substring(cursorPos);
+          const lineStart = before.lastIndexOf('\n') + 1;
+          const line = before.substring(lineStart);
+          const prefixMatch = line.match(/^(\d+x?\s*)?(\d+\s+(cup|cups|tbsp|tsp|oz|slice|slices|piece|pieces|chunk|chunks|scoop|scoops|serving|servings|glass)s?\s+(?:of\s+)?)?/i);
+          const prefix = prefixMatch ? prefixMatch[0] : '';
+          inputEl.value = inputEl.value.substring(0, lineStart) + prefix + currentSuggestion + after;
+          inputEl.setSelectionRange(lineStart + prefix.length + currentSuggestion.length, lineStart + prefix.length + currentSuggestion.length);
+          suggestionEl.classList.remove('visible');
+          currentSuggestion = null;
+          updateLivePreview();
+        }
+      });
+    }
+
+    async function init() {
+      loadProfiles();
+      foodsCache = await fetchFoods();
+      setupEventListeners();
+      loadCurrentProfile();
+      updateLivePreview();
+    }
+
+    init();
+  </script>
+</body>
+</html>

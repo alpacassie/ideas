@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Receipt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 2px;
+      margin-bottom: 48px;
+      color: #888;
+    }
+
+    .layout {
+      display: flex;
+      gap: 48px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .input-column {
+      flex: 0 0 340px;
+    }
+
+    .receipt-column {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 820px) {
+      .layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .input-column {
+        flex: none;
+        width: 100%;
+        max-width: 400px;
+      }
+      .receipt-column {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    .input-label {
+      font-size: 10px;
+      color: #888;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .input-box {
+      width: 100%;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      color: #1a1a1a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 12px;
+      outline: none;
+    }
+
+    .input-box:focus {
+      border-color: #999;
+    }
+
+    .name-input {
+      margin-bottom: 16px;
+    }
+
+    .intake-input {
+      min-height: 160px;
+      resize: vertical;
+    }
+
+    .input-hint {
+      font-size: 9px;
+      color: #aaa;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .button-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .generate-btn {
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 12px 24px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      transition: background 0.2s;
+    }
+
+    .generate-btn:hover {
+      background: #333;
+    }
+
+    .reset-link {
+      font-size: 10px;
+      color: #999;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .reset-link:hover {
+      color: #666;
+    }
+
+    .receipt-wrapper {
+      background: #f9f9f6;
+      border: 1px solid #e5e5e0;
+      padding: 28px 20px;
+      width: 400px;
+    }
+
+    @media (max-width: 500px) {
+      .receipt-wrapper {
+        width: 100%;
+        max-width: 400px;
+        padding: 24px 16px;
+      }
+    }
+
+    .receipt-header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .receipt-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .receipt-subtitle {
+      font-size: 10px;
+      color: #666;
+      margin-top: 2px;
+    }
+
+    .receipt-body {
+      display: flex;
+      justify-content: center;
+    }
+
+    .receipt-content {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      line-height: 1.55;
+      white-space: pre;
+      text-align: left;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .suggestion {
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      right: 12px;
+      color: #999;
+      font-size: 10px;
+      pointer-events: none;
+      display: none;
+    }
+
+    .suggestion.visible {
+      display: block;
+    }
+
+    .suggestion span {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ENERGY RECEIPT</h1>
+
+    <div class="layout">
+      <div class="input-column">
+        <div class="input-label">Your name</div>
+        <input type="text" class="input-box name-input" id="name-input" placeholder="Cassie">
+
+        <div class="input-label">What did you eat & do today?</div>
+        <div class="input-wrapper">
+          <textarea class="input-box intake-input" id="input"></textarea>
+          <div class="suggestion" id="suggestion"></div>
+        </div>
+        <div class="input-hint">
+          One item per line. Add units: "1 cup blueberries" or "10 chunks watermelon".<br>
+          Activities: "pickleball 40min". Press Tab to autocomplete.
+        </div>
+
+        <div class="button-row">
+          <button class="generate-btn" onclick="generateReceipt()">Generate</button>
+          <span class="reset-link" onclick="resetToExample()">Reset to example</span>
+        </div>
+      </div>
+
+      <div class="receipt-column">
+        <div class="receipt-wrapper">
+          <div class="receipt-header">
+            <div class="receipt-title">ENERGY RECEIPT</div>
+            <div class="receipt-subtitle">daily intake & expenditure</div>
+          </div>
+          <div class="receipt-body">
+            <pre class="receipt-content" id="receipt"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://dxgfcxdlxuruvdyaulfj.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR4Z2ZjeGRseHVydXZkeWF1bGZqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NzU1NDQxOCwiZXhwIjoyMDgzMTMwNDE4fQ.-bvCKjT5jbPuMfDgyJ5AQ5FAwpNVjWD-SJXVeLRJatg';
+
+    const WIDTH = 42;
+    const BASE_BURN = 1700;
+
+    let foodsCache = [];
+
+    // Activity calorie rates per minute
+    const activityRates = {
+      'pickleball': 8, 'walking': 4, 'running': 12, 'cycling': 8,
+      'swimming': 10, 'yoga': 3, 'weights': 5, 'hiit': 12, 'tennis': 8
+    };
+
+    // Unit keywords that user might type
+    const unitWords = ['cup', 'cups', 'tbsp', 'tsp', 'oz', 'slice', 'slices', 'piece', 'pieces', 'chunk', 'chunks', 'scoop', 'scoops', 'serving', 'servings', 'glass'];
+
+    // Local nutrition estimates for fallback
+    const nutritionEstimates = {
+      'coffee': { cal: 5, p: 0, f: 0, c: 1 },
+      'olive oil': { cal: 120, p: 0, f: 14, c: 0 },
+      'milk': { cal: 30, p: 2, f: 1, c: 3 },
+      'chicken': { cal: 280, p: 35, f: 12, c: 0 },
+      'steak': { cal: 350, p: 40, f: 18, c: 0 },
+      'beef': { cal: 350, p: 35, f: 22, c: 0 },
+      'cabbage': { cal: 25, p: 1, f: 0, c: 6 },
+      'blueberries': { cal: 85, p: 1, f: 0, c: 21 },
+      'blueberry': { cal: 85, p: 1, f: 0, c: 21 },
+      'watermelon': { cal: 6, p: 0, f: 0, c: 1.5 },
+      'chipotle': { cal: 650, p: 40, f: 22, c: 75 },
+      'burrito': { cal: 700, p: 30, f: 25, c: 80 },
+      'bowl': { cal: 500, p: 25, f: 15, c: 60 },
+      'sushi': { cal: 350, p: 20, f: 8, c: 50 },
+      'salmon': { cal: 250, p: 30, f: 12, c: 0 },
+      'rice': { cal: 200, p: 4, f: 0, c: 45 },
+      'eggs': { cal: 70, p: 6, f: 5, c: 0 },
+      'egg': { cal: 70, p: 6, f: 5, c: 0 },
+      'protein shake': { cal: 120, p: 25, f: 1, c: 2 },
+      'protein': { cal: 120, p: 25, f: 1, c: 2 },
+      'popcorn': { cal: 55, p: 1, f: 3, c: 8 },
+      'martini': { cal: 230, p: 0, f: 0, c: 25 },
+      'espresso': { cal: 5, p: 0, f: 0, c: 1 },
+      'bread': { cal: 80, p: 3, f: 1, c: 15 },
+      'pizza': { cal: 300, p: 12, f: 12, c: 35 },
+      'salad': { cal: 150, p: 5, f: 10, c: 10 },
+      'fish': { cal: 200, p: 30, f: 8, c: 0 },
+      'yogurt': { cal: 100, p: 10, f: 2, c: 12 },
+      'banana': { cal: 105, p: 1, f: 0, c: 27 },
+      'apple': { cal: 95, p: 0, f: 0, c: 25 },
+      'orange': { cal: 60, p: 1, f: 0, c: 15 },
+      'avocado': { cal: 160, p: 2, f: 15, c: 9 },
+      'toast': { cal: 80, p: 3, f: 1, c: 15 },
+      'sandwich': { cal: 400, p: 20, f: 18, c: 40 },
+      'burger': { cal: 550, p: 30, f: 30, c: 40 },
+      'fries': { cal: 300, p: 4, f: 15, c: 40 },
+      'pasta': { cal: 300, p: 10, f: 2, c: 60 },
+      'soup': { cal: 150, p: 8, f: 5, c: 15 },
+      'tea': { cal: 2, p: 0, f: 0, c: 0 },
+      'juice': { cal: 110, p: 1, f: 0, c: 26 },
+      'smoothie': { cal: 250, p: 5, f: 3, c: 50 },
+      'oatmeal': { cal: 150, p: 5, f: 3, c: 27 },
+      'cereal': { cal: 150, p: 3, f: 1, c: 30 },
+      'cheese': { cal: 110, p: 7, f: 9, c: 0 },
+      'bacon': { cal: 80, p: 6, f: 6, c: 0 },
+      'sausage': { cal: 150, p: 8, f: 12, c: 1 },
+      'pancake': { cal: 150, p: 4, f: 5, c: 22 },
+      'waffle': { cal: 180, p: 5, f: 6, c: 25 }
+    };
+
+    // Example input and receipt
+    const exampleInput = `coffee with olive oil
+chipotle chicken bowl
+1 cup blueberries
+steak and cabbage
+pickleball 40min`;
+
+    function generateExampleReceipt() {
+      const today = formatDate(new Date());
+      return `DATE: ${today}
+NAME: Cassie
+NET: -785 kcal
+DAY: 01
+------------------------------------------
+1x Coffee with Olive Oil           125 kcal
+   PRO 0g | FAT 14g | CARB 1g
+
+1x Chipotle Chicken Bowl           650 kcal
+   PRO 40g | FAT 22g | CARB 75g
+
+1x Blueberries (cup)                85 kcal
+   PRO 1g | FAT 0g | CARB 21g
+
+1x Steak and Cabbage               375 kcal
+   PRO 41g | FAT 18g | CARB 6g
+
+------------------------------------------
+INTAKE
+  Calories In:                    1235 kcal
+
+BURN
+  Base Burn:                      1700 kcal
+  Pickleball (40m):                320 kcal
+
+------------------------------------------
+BALANCE
+  Net:                            -785 kcal
+  Protein:                          82 g
+  Fat:                              54 g
+  Carbs:                           103 g
+  Fiber:                             0 g
+
+------------------------------------------
+              END OF LOG.`;
+    }
+
+    const exampleReceipt = generateExampleReceipt();
+
+    // Initialize
+    async function init() {
+      foodsCache = await fetchFoods();
+      document.getElementById('input').value = exampleInput;
+      document.getElementById('name-input').value = 'Cassie';
+      document.getElementById('receipt').textContent = exampleReceipt;
+      setupAutocomplete();
+    }
+
+    async function fetchFoods() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/foods?select=*`, {
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+        });
+        return await res.json();
+      } catch (e) {
+        console.error('Failed to fetch foods:', e);
+        return [];
+      }
+    }
+
+    function formatDate(d) {
+      return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`;
+    }
+
+    function leftRight(left, right, width = WIDTH) {
+      const space = Math.max(1, width - left.length - right.length);
+      return left + ' '.repeat(space) + right;
+    }
+
+    function divider(width = WIDTH) {
+      return '-'.repeat(width);
+    }
+
+    function estimateNutrition(term) {
+      const lower = term.toLowerCase();
+      let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
+      let matched = false;
+
+      for (const [key, est] of Object.entries(nutritionEstimates)) {
+        if (lower.includes(key)) {
+          totalCal += est.cal;
+          totalP += est.p;
+          totalF += est.f;
+          totalC += est.c;
+          matched = true;
+        }
+      }
+
+      if (!matched) {
+        return { cal: 200, p: 10, f: 8, c: 20 };
+      }
+      return { cal: totalCal, p: totalP, f: totalF, c: totalC };
+    }
+
+    function parseLine(line) {
+      const lower = line.toLowerCase().trim();
+      if (!lower) return null;
+
+      // Check for activity
+      let actMatch = lower.match(/(\d+)\s*min(?:utes?)?\s+(\w+)/);
+      if (!actMatch) {
+        actMatch = lower.match(/(\w+)\s+(\d+)\s*min(?:utes?)?/);
+        if (actMatch) actMatch = [null, actMatch[2], actMatch[1]];
+      }
+      if (actMatch) {
+        const mins = parseInt(actMatch[1]);
+        const activity = actMatch[2];
+        if (activityRates[activity]) {
+          return {
+            type: 'activity',
+            name: activity.charAt(0).toUpperCase() + activity.slice(1),
+            mins: mins,
+            cal: mins * activityRates[activity]
+          };
+        }
+      }
+
+      // Parse food
+      let qty = 1;
+      let unit = null;
+      let searchTerm = lower;
+      let explicitCal = null;
+
+      // Check for explicit calories
+      const calMatch = lower.match(/(\d+)\s*kcal/);
+      if (calMatch) {
+        explicitCal = parseInt(calMatch[1]);
+        searchTerm = searchTerm.replace(/\d+\s*kcal/, '').trim();
+      }
+
+      // Check for quantity + unit pattern ONLY
+      const unitPattern = new RegExp(`^(\\d+)\\s+(${unitWords.join('|')})s?\\s+(?:of\\s+)?(.+)`, 'i');
+      const qtyUnitMatch = searchTerm.match(unitPattern);
+
+      if (qtyUnitMatch) {
+        qty = parseInt(qtyUnitMatch[1]);
+        unit = qtyUnitMatch[2].toLowerCase().replace(/s$/, '');
+        searchTerm = qtyUnitMatch[3].trim();
+      } else {
+        // Simple quantity without unit
+        const simpleQty = searchTerm.match(/^(\d+)x?\s+(.+)/);
+        if (simpleQty) {
+          qty = parseInt(simpleQty[1]);
+          searchTerm = simpleQty[2].trim();
+        }
+      }
+
+      // Find in database
+      const food = findFood(searchTerm);
+
+      if (food) {
+        return {
+          type: 'food',
+          qty: qty,
+          name: food.item.split('(')[0].trim(),
+          unit: unit, // Only use unit if user typed it
+          cal: explicitCal !== null ? explicitCal : Math.round(food.calories * qty),
+          p: Math.round(food.protein * qty),
+          f: Math.round(food.fat * qty),
+          c: Math.round(food.carbs * qty),
+          fiber: Math.round((food.fiber || 0) * qty)
+        };
+      } else {
+        // Estimate nutrition
+        const est = estimateNutrition(searchTerm);
+        const displayName = formatFoodName(searchTerm);
+        return {
+          type: 'food',
+          qty: qty,
+          name: displayName,
+          unit: unit, // Only use unit if user typed it
+          cal: explicitCal !== null ? explicitCal : Math.round(est.cal * qty),
+          p: Math.round(est.p * qty),
+          f: Math.round(est.f * qty),
+          c: Math.round(est.c * qty),
+          fiber: 0
+        };
+      }
+    }
+
+    function findFood(term) {
+      const lower = term.toLowerCase();
+      let food = foodsCache.find(f => f.item.toLowerCase() === lower);
+      if (food) return food;
+
+      food = foodsCache.find(f => f.item.toLowerCase().includes(lower));
+      if (food) return food;
+
+      food = foodsCache.find(f => {
+        const base = f.item.toLowerCase().split('(')[0].trim();
+        return lower.includes(base) && base.length > 3;
+      });
+      if (food) return food;
+
+      const words = lower.split(' ').filter(w => w.length > 3);
+      food = foodsCache.find(f => {
+        const itemWords = f.item.toLowerCase().split(/[\s()]+/).filter(w => w.length > 3);
+        const matches = words.filter(w => itemWords.some(iw => iw.includes(w) || w.includes(iw)));
+        return matches.length >= 2 || (matches.length === 1 && matches[0].length > 5);
+      });
+
+      return food;
+    }
+
+    function formatFoodName(term) {
+      const smallWords = ['and', 'a', 'the', 'with', 'of', 'in', 'on', 'for', 'to'];
+      return term.split(' ').map((w, i) => {
+        if (i > 0 && smallWords.includes(w.toLowerCase())) {
+          return w.toLowerCase();
+        }
+        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      }).join(' ');
+    }
+
+    function generateReceipt() {
+      const input = document.getElementById('input').value;
+      const name = document.getElementById('name-input').value.trim() || 'Guest';
+      const lines = input.split('\n').filter(l => l.trim());
+
+      const foods = [];
+      const activities = [];
+
+      for (const line of lines) {
+        const parsed = parseLine(line);
+        if (!parsed) continue;
+        if (parsed.type === 'food') foods.push(parsed);
+        else if (parsed.type === 'activity') activities.push(parsed);
+      }
+
+      // Calculate totals
+      let totalCal = 0, totalP = 0, totalF = 0, totalC = 0, totalFiber = 0;
+      for (const f of foods) {
+        totalCal += f.cal;
+        totalP += f.p;
+        totalF += f.f;
+        totalC += f.c;
+        totalFiber += f.fiber;
+      }
+
+      let totalBurn = BASE_BURN;
+      for (const a of activities) {
+        totalBurn += a.cal;
+      }
+
+      const net = totalCal - totalBurn;
+
+      // Build receipt
+      let r = '';
+      r += `DATE: ${formatDate(new Date())}\n`;
+      r += `NAME: ${name}\n`;
+      r += `NET: ${net} kcal\n`;
+      r += `DAY: 01\n`;
+      r += divider() + '\n';
+
+      for (const f of foods) {
+        const unitStr = f.unit ? ` (${f.unit})` : '';
+        const itemLine = `${f.qty}x ${f.name}${unitStr}`;
+        const calStr = `${f.cal} kcal`;
+        r += leftRight(itemLine, calStr) + '\n';
+        r += `   PRO ${f.p}g | FAT ${f.f}g | CARB ${f.c}g\n`;
+        r += '\n';
+      }
+
+      r += divider() + '\n';
+      r += 'INTAKE\n';
+      r += leftRight('  Calories In:', `${totalCal} kcal`) + '\n';
+      r += '\n';
+
+      r += 'BURN\n';
+      r += leftRight('  Base Burn:', `${BASE_BURN} kcal`) + '\n';
+      for (const a of activities) {
+        r += leftRight(`  ${a.name} (${a.mins}m):`, `${a.cal} kcal`) + '\n';
+      }
+      r += '\n';
+
+      r += divider() + '\n';
+      r += 'BALANCE\n';
+      r += leftRight('  Net:', `${net} kcal`) + '\n';
+      r += leftRight('  Protein:', `${totalP} g   `) + '\n';
+      r += leftRight('  Fat:', `${totalF} g   `) + '\n';
+      r += leftRight('  Carbs:', `${totalC} g   `) + '\n';
+      r += leftRight('  Fiber:', `${totalFiber} g   `) + '\n';
+      r += '\n';
+      r += divider() + '\n';
+      r += '              END OF LOG.';
+
+      document.getElementById('receipt').textContent = r;
+    }
+
+    function resetToExample() {
+      document.getElementById('input').value = exampleInput;
+      document.getElementById('name-input').value = 'Cassie';
+      document.getElementById('receipt').textContent = exampleReceipt;
+    }
+
+    function setupAutocomplete() {
+      const inputEl = document.getElementById('input');
+      const suggestionEl = document.getElementById('suggestion');
+      let currentSuggestion = null;
+
+      inputEl.addEventListener('input', () => {
+        const text = inputEl.value;
+        const cursorPos = inputEl.selectionStart;
+        const beforeCursor = text.substring(0, cursorPos);
+        const lines = beforeCursor.split('\n');
+        const currentLine = lines[lines.length - 1].toLowerCase().trim();
+
+        if (currentLine.length < 2) {
+          suggestionEl.classList.remove('visible');
+          currentSuggestion = null;
+          return;
+        }
+
+        const searchTerm = currentLine.replace(/^\d+x?\s*/, '').replace(/^\d+\s+(cup|cups|tbsp|tsp|oz|slice|slices|piece|pieces|chunk|chunks|scoop|scoops|serving|servings|glass)s?\s+(?:of\s+)?/i, '');
+
+        const match = foodsCache.find(f =>
+          f.item.toLowerCase().startsWith(searchTerm) ||
+          f.item.toLowerCase().includes(searchTerm)
+        );
+
+        if (match && match.item.toLowerCase() !== searchTerm) {
+          currentSuggestion = match.item;
+          suggestionEl.innerHTML = `<span>Tab: ${match.item}</span>`;
+          suggestionEl.classList.add('visible');
+        } else {
+          suggestionEl.classList.remove('visible');
+          currentSuggestion = null;
+        }
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && currentSuggestion) {
+          e.preventDefault();
+          const text = inputEl.value;
+          const cursorPos = inputEl.selectionStart;
+          const beforeCursor = text.substring(0, cursorPos);
+          const afterCursor = text.substring(cursorPos);
+          const currentLineStart = beforeCursor.lastIndexOf('\n') + 1;
+          const currentLine = beforeCursor.substring(currentLineStart);
+
+          const prefixMatch = currentLine.match(/^(\d+x?\s*)?(\d+\s+(cup|cups|tbsp|tsp|oz|slice|slices|piece|pieces|chunk|chunks|scoop|scoops|serving|servings|glass)s?\s+(?:of\s+)?)?/i);
+          const prefix = prefixMatch ? prefixMatch[0] : '';
+
+          const newText = text.substring(0, currentLineStart) + prefix + currentSuggestion + afterCursor;
+          inputEl.value = newText;
+
+          const newCursorPos = currentLineStart + prefix.length + currentSuggestion.length;
+          inputEl.setSelectionRange(newCursorPos, newCursorPos);
+
+          suggestionEl.classList.remove('visible');
+          currentSuggestion = null;
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

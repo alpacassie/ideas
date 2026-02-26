@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Receipt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --sage: #9BA08C;
+      --sage-light: #A8AD9E;
+      --sage-dark: #8A8F7C;
+      --sage-shadow: #7A7F6C;
+      --paper: #FFFFFF;
+      --ink: #2A2A2A;
+      --bg: #F5F4F0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      padding-top: 0;
+    }
+
+    /* Printer body - contains everything above the slot */
+    .printer-body {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(80mm + 60px);
+      max-width: 100vw;
+      height: 50px;
+      background: var(--bg);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Chrome printer slot */
+    .printer-slot {
+      width: calc(80mm + 40px);
+      max-width: 95vw;
+      height: 28px;
+      background: linear-gradient(180deg, #e8e8e8 0%, #c0c0c0 20%, #a8a8a8 50%, #b8b8b8 80%, #d0d0d0 100%);
+      border-radius: 6px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.5);
+      padding-bottom: 4px;
+    }
+
+    /* The slot hole with zigzag teeth */
+    .slot-hole {
+      width: 80mm;
+      max-width: 85vw;
+      height: 12px;
+      background: linear-gradient(180deg, #1a1a1a 0%, #333 100%);
+      border-radius: 2px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    /* Zigzag teeth at bottom of slot */
+    .slot-hole::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 5px;
+      right: 5px;
+      height: 5px;
+      background: repeating-linear-gradient(
+        90deg,
+        #333 0px,
+        #333 3px,
+        transparent 3px,
+        transparent 6px
+      );
+    }
+
+    /* Paper container - positioned below printer */
+    .paper-container {
+      width: 80mm;
+      min-width: 80mm;
+      max-width: 90vw;
+      margin-top: 50px;
+      z-index: 10;
+    }
+
+    /* Receipt - slides down from behind printer */
+    .receipt {
+      width: 80mm;
+      min-width: 80mm;
+      max-width: 90vw;
+      box-sizing: border-box;
+      padding: 1rem;
+      transform: translateY(-100%);
+      animation: printReceipt 5s steps(30) forwards;
+    }
+
+    /* Save button - hidden until print complete */
+    .save-btn {
+      opacity: 0;
+      pointer-events: none;
+      margin-top: 20px;
+      padding: 10px 24px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 1px solid #333;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      animation: fadeInBtn 0.5s ease 5.2s forwards;
+    }
+
+    .save-btn:hover {
+      background: #333;
+      color: #fff;
+    }
+
+    @keyframes fadeInBtn {
+      to {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    /* Grid layout for consistent rows */
+    .receipt-grid {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 0;
+    }
+
+    .receipt-label {
+      flex: 1;
+    }
+
+    .receipt-value {
+      text-align: right;
+      margin-left: 8px;
+    }
+
+    .receipt-divider {
+      border-bottom: 1px solid #1a1a1a;
+      margin: 8px 0;
+    }
+
+    .receipt-section-title {
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 0 2px 0;
+    }
+
+    .receipt-macro {
+      font-size: 10px;
+      color: #555;
+      padding-left: 12px;
+      padding-bottom: 4px;
+    }
+
+    .receipt-header {
+      text-align: center;
+      padding: 8px 0 12px 0;
+    }
+
+    .receipt-header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .receipt-header p {
+      font-size: 10px;
+      color: #666;
+      letter-spacing: 0.05em;
+    }
+
+    .receipt-footer {
+      text-align: center;
+      font-size: 10px;
+      color: #666;
+      padding: 12px 0;
+      letter-spacing: 0.1em;
+    }
+
+    @keyframes printReceipt {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(0%); }
+    }
+
+    .receipt {
+      width: 100%;
+    }
+
+    /* Mobile responsive styles */
+    @media (max-width: 480px) {
+      body {
+        padding: 10px;
+      }
+
+      .printer-body {
+        width: 100%;
+      }
+
+      .printer-slot {
+        width: 94%;
+      }
+
+      .slot-hole {
+        width: calc(100% - 30px);
+      }
+
+      .paper-container {
+        width: 90vw;
+        min-width: auto;
+      }
+
+      .receipt {
+        width: 90vw;
+        min-width: auto;
+        padding: 16px;
+      }
+
+      .receipt-header h1 {
+        font-size: 16px;
+      }
+
+      .receipt-grid {
+        font-size: 12px;
+      }
+
+      .save-btn {
+        font-size: 10px;
+        padding: 8px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+
+    <!-- Printer body - hides receipt above slot -->
+    <div class="printer-body">
+      <div class="printer-slot">
+        <div class="slot-hole"></div>
+      </div>
+    </div>
+
+    <!-- Paper comes out of slot -->
+    <div class="paper-container">
+      <div id="receipt" class="receipt bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <div class="receipt-grid" style="color: var(--ink);">
+
+          <!-- Header -->
+          <div class="receipt-header">
+            <h1>ENERGY RECEIPT</h1>
+            <p>daily intake & expenditure</p>
+          </div>
+
+          <!-- Stats -->
+          <div class="receipt-row">
+            <span class="receipt-label">DATE: <button onclick="changeDate(-1)" class="px-1">◀</button><span id="date">02/15/2026</span><button onclick="changeDate(1)" class="px-1">▶</button></span>
+          </div>
+          <div class="receipt-row"><span class="receipt-label">NAME: Cassie</span></div>
+          <div class="receipt-row">
+            <span class="receipt-label">READINESS: <span id="readiness">85</span></span>
+            <span class="receipt-value" id="mood" style="color: #555;">pleasant</span>
+          </div>
+          <div class="receipt-row"><span class="receipt-label">SLEEP: <span id="sleep">11:16pm - 8:50am</span></span></div>
+          <div class="receipt-row"><span class="receipt-label">HRV: <span id="hrv">48</span></span></div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Food Items -->
+          <div id="food-items" class="receipt-grid">
+            <!-- Food items inserted by JS -->
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Intake -->
+          <div class="receipt-section-title">INTAKE</div>
+          <div class="receipt-row">
+            <span class="receipt-label">Calories In:</span>
+            <span class="receipt-value" id="calories-in">0 kcal</span>
+          </div>
+
+          <!-- Workout -->
+          <div class="receipt-section-title">WORKOUT</div>
+          <div id="workout-items" class="receipt-grid">
+            <!-- Workout items inserted by JS -->
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Balance -->
+          <div class="receipt-section-title">BALANCE</div>
+          <div class="receipt-row"><span class="receipt-label">Net:</span><span class="receipt-value" id="net">0 kcal</span></div>
+          <div class="receipt-row"><span class="receipt-label">Protein:</span><span class="receipt-value" id="protein">0 g</span></div>
+          <div class="receipt-row"><span class="receipt-label">Fat:</span><span class="receipt-value" id="fat">0 g</span></div>
+          <div class="receipt-row"><span class="receipt-label">Carbs:</span><span class="receipt-value" id="carbs">0 g</span></div>
+          <div class="receipt-row"><span class="receipt-label">Fiber:</span><span class="receipt-value" id="fiber">0 g</span></div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Footer -->
+          <div class="receipt-footer">END OF LOG</div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Save button appears after printing -->
+    <button class="save-btn" onclick="saveReceipt()">Save Receipt</button>
+
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://dxgfcxdlxuruvdyaulfj.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR4Z2ZjeGRseHVydXZkeWF1bGZqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NzU1NDQxOCwiZXhwIjoyMDgzMTMwNDE4fQ.-bvCKjT5jbPuMfDgyJ5AQ5FAwpNVjWD-SJXVeLRJatg';
+
+    async function fetchData(endpoint) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      return res.json();
+    }
+
+    function formatTime(timeStr) {
+      if (!timeStr) return '--';
+      const match = timeStr.match(/^(\d{2}):(\d{2})/);
+      if (match) {
+        let h = parseInt(match[1]);
+        const m = match[2];
+        const suffix = h >= 12 ? 'pm' : 'am';
+        h = h % 12 || 12;
+        return `${h}:${m}${suffix}`;
+      }
+      return timeStr;
+    }
+
+    async function fetchWorkoutsFromTable(workoutText) {
+      // Parse workout names from comma/semicolon separated string
+      if (!workoutText) return [];
+      const results = [];
+      const parts = workoutText.split(/[,;]/);
+
+      for (const part of parts) {
+        let name = part.trim();
+        if (!name) continue;
+
+        // Look up in workouts table (case-insensitive)
+        const workoutResults = await fetchData(`workouts?name=ilike.${encodeURIComponent(name)}&limit=1`);
+        if (workoutResults.length > 0) {
+          results.push({
+            name: workoutResults[0].name,
+            cal: workoutResults[0].calories_burned || 0
+          });
+        } else {
+          // Not found, show name with 0 cal
+          results.push({ name, cal: 0 });
+        }
+      }
+      return results;
+    }
+
+    function getTodayPST() {
+      // Get current date in PST timezone
+      const now = new Date();
+      const pstOffset = -8 * 60; // PST is UTC-8
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const pst = new Date(utc + (pstOffset * 60000));
+      return pst.toISOString().split('T')[0];
+    }
+
+    async function loadReceipt() {
+      // Check URL for date parameter, otherwise use today (PST)
+      const urlParams = new URLSearchParams(window.location.search);
+      const displayDate = urlParams.get('date') || getTodayPST();
+
+      const energy = await fetchData(`energy?date=eq.${displayDate}`);
+      const e = energy[0];
+
+      // Update date display regardless of data
+      const formattedDate = new Date(displayDate + 'T12:00:00').toLocaleDateString('en-US', {
+        month: '2-digit', day: '2-digit', year: 'numeric'
+      });
+      document.getElementById('date').textContent = formattedDate;
+
+      if (!e) {
+        document.getElementById('food-items').innerHTML = '<div class="text-neutral-400 text-center py-2">No data for this date</div>';
+        document.getElementById('readiness').textContent = '--';
+        document.getElementById('mood').textContent = '';
+        document.getElementById('sleep').textContent = '--';
+        document.getElementById('hrv').textContent = '--';
+        document.getElementById('calories-in').textContent = '0 kcal';
+        document.getElementById('workout-items').innerHTML = '<div class="text-neutral-400">none</div>';
+        document.getElementById('net').textContent = '0 kcal';
+        document.getElementById('protein').textContent = '0 g';
+        document.getElementById('fat').textContent = '0 g';
+        document.getElementById('carbs').textContent = '0 g';
+        document.getElementById('fiber').textContent = '0 g';
+        return;
+      }
+
+      // Parse intake - handle JSON array of objects {item, qty} or comma-separated strings
+      let intakeItems = [];
+      if (e.intake) {
+        if (typeof e.intake === 'string') {
+          if (e.intake.trim().startsWith('[')) {
+            try {
+              const parsed = JSON.parse(e.intake);
+              // Check if it's array of objects or array of strings
+              if (parsed.length > 0 && typeof parsed[0] === 'object') {
+                intakeItems = parsed; // [{item, qty}, ...]
+              } else {
+                // Array of strings - convert to objects with qty=1
+                intakeItems = parsed.map(name => ({ item: name, qty: 1 }));
+              }
+            } catch {
+              // Comma-separated string
+              intakeItems = e.intake.split(',').map(s => ({ item: s.trim(), qty: 1 })).filter(i => i.item);
+            }
+          } else {
+            // Comma-separated string
+            intakeItems = e.intake.split(',').map(s => ({ item: s.trim(), qty: 1 })).filter(i => i.item);
+          }
+        } else if (Array.isArray(e.intake)) {
+          intakeItems = e.intake;
+        }
+      }
+
+      let totalCal = 0, totalP = 0, totalF = 0, totalC = 0, totalFiber = 0;
+      const items = [];
+
+      // Fetch all foods once to match locally
+      const allFoods = await fetchData('foods?select=item,calories,protein,fat,carbs,fiber');
+
+      // Create lookup map and also store array for fuzzy matching
+      const foodsMap = {};
+      for (const f of allFoods) {
+        foodsMap[f.item.toLowerCase()] = f;
+      }
+
+      // Helper function to find food by fuzzy match
+      function findFood(name) {
+        const lower = name.toLowerCase();
+        // Exact match first
+        if (foodsMap[lower]) return foodsMap[lower];
+        // Try to find a food that starts with or contains this name
+        for (const f of allFoods) {
+          const fLower = f.item.toLowerCase();
+          if (fLower.startsWith(lower) || lower.startsWith(fLower) || fLower.includes(lower)) {
+            return f;
+          }
+        }
+        return null;
+      }
+
+      // Check if item is a supplement
+      const supplementKeywords = ['vitamin', 'prenatal', 'fish oil', 'fiber', 'creatine', 'lion\'s mane', 'supplement', 'omega', 'magnesium', 'zinc', 'iron', 'calcium', 'probiotic', 'collagen'];
+      function isSupplement(name) {
+        const lower = name.toLowerCase();
+        return supplementKeywords.some(kw => lower.includes(kw));
+      }
+
+      // Separate supplements from regular food
+      const supplements = [];
+      const regularFood = [];
+      for (const entry of intakeItems) {
+        const itemName = entry.item || entry;
+        if (isSupplement(itemName)) {
+          supplements.push(entry);
+        } else {
+          regularFood.push(entry);
+        }
+      }
+
+      // Add supplements as single item if any exist - look up once from "Supplements" entry
+      if (supplements.length > 0) {
+        const suppFood = findFood('Supplements');
+        const suppCal = suppFood ? Math.round(suppFood.calories || 0) : 0;
+        const suppP = suppFood ? Math.round(suppFood.protein || 0) : 0;
+        const suppF = suppFood ? Math.round(suppFood.fat || 0) : 0;
+        const suppC = suppFood ? Math.round(suppFood.carbs || 0) : 0;
+        const suppFiber = suppFood ? Math.round(suppFood.fiber || 0) : 0;
+        items.push({ name: 'Supplements', qty: 1, cal: suppCal, p: suppP, f: suppF, c: suppC });
+        totalCal += suppCal;
+        totalP += suppP;
+        totalF += suppF;
+        totalC += suppC;
+        totalFiber += suppFiber;
+      }
+
+      // Look up each regular food by name
+      for (const entry of regularFood) {
+        const itemName = entry.item || entry;
+        const qty = entry.qty || 1;
+
+        // Look up in foods map (case-insensitive, with fuzzy matching)
+        const food = findFood(itemName);
+        if (food) {
+          items.push({
+            name: itemName,
+            qty: qty,
+            cal: Math.round((food.calories || 0) * qty),
+            p: Math.round((food.protein || 0) * qty),
+            f: Math.round((food.fat || 0) * qty),
+            c: Math.round((food.carbs || 0) * qty)
+          });
+          totalCal += Math.round((food.calories || 0) * qty);
+          totalP += Math.round((food.protein || 0) * qty);
+          totalF += Math.round((food.fat || 0) * qty);
+          totalC += Math.round((food.carbs || 0) * qty);
+          totalFiber += Math.round((food.fiber || 0) * qty);
+        } else {
+          // Food not found, show name without macros
+          items.push({ name: itemName, qty: qty, cal: 0, p: 0, f: 0, c: 0 });
+        }
+      }
+
+      // Parse workout names and look up calories
+      const workouts = await fetchWorkoutsFromTable(e.workout);
+      const totalBurn = workouts.reduce((sum, w) => sum + w.cal, 0);
+      const net = totalCal - totalBurn;
+
+      const sleepStr = `${formatTime(e.sleep_start)} - ${formatTime(e.sleep_end)}`;
+      const moodStr = (e.mood || []).join(', ');
+
+      document.getElementById('readiness').textContent = e.readiness || '--';
+      document.getElementById('mood').textContent = moodStr || '';
+      document.getElementById('sleep').textContent = sleepStr;
+      document.getElementById('hrv').textContent = e.hrv || '--';
+
+      let foodHtml = '';
+      for (const item of items) {
+        foodHtml += `
+          <div class="receipt-row">
+            <span class="receipt-label">${item.qty}x ${item.name}</span>
+            <span class="receipt-value">${item.cal} kcal</span>
+          </div>
+          <div class="receipt-macro">PRO ${item.p}g | FAT ${item.f}g | CARB ${item.c}g</div>
+        `;
+      }
+      document.getElementById('food-items').innerHTML = foodHtml;
+
+      document.getElementById('calories-in').textContent = totalCal + ' kcal';
+
+      let workoutHtml = '';
+      if (workouts.length === 0) {
+        workoutHtml = '<div class="receipt-row text-neutral-400"><span>none</span></div>';
+      } else {
+        for (const w of workouts) {
+          workoutHtml += `
+            <div class="receipt-row">
+              <span class="receipt-label">${w.name}</span>
+              <span class="receipt-value">${w.cal} kcal</span>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('workout-items').innerHTML = workoutHtml;
+
+      document.getElementById('net').textContent = net + ' kcal';
+      document.getElementById('protein').textContent = totalP + ' g';
+      document.getElementById('fat').textContent = totalF + ' g';
+      document.getElementById('carbs').textContent = totalC + ' g';
+      document.getElementById('fiber').textContent = totalFiber + ' g';
+    }
+
+    function getCurrentDate() {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get('date') || getTodayPST();
+    }
+
+    function changeDate(delta) {
+      const current = getCurrentDate();
+      const date = new Date(current + 'T12:00:00');
+      date.setDate(date.getDate() + delta);
+      const newDate = date.toISOString().split('T')[0];
+      window.location.href = `?date=${newDate}`;
+    }
+
+    async function saveReceipt() {
+      const receipt = document.getElementById('receipt');
+      if (!receipt) return;
+
+      try {
+        const canvas = await html2canvas(receipt, {
+          scale: 2, // High-res for crisp printing
+          backgroundColor: '#ffffff',
+          logging: false,
+          useCORS: true
+        });
+
+        // Convert to PNG and download
+        const link = document.createElement('a');
+        const date = document.getElementById('date').textContent.replace(/\//g, '-');
+        link.download = `energy-receipt-${date}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        console.error('Failed to save receipt:', err);
+        alert('Failed to save receipt. Please try again.');
+      }
+    }
+
+    loadReceipt();
+  </script>
+</body>
+</html>
